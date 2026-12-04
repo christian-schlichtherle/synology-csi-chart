@@ -6,6 +6,8 @@ HELM_OPTS ?= $(OPTS)
 HELM_RELEASE ?= $(RELEASE)
 NAMESPACE ?= synology-csi
 RELEASE ?= $(NAMESPACE)
+# Chart version to package, overriding the -SNAPSHOT version in Chart.yaml - set by the release workflow from the tag.
+VERSION ?=
 REPO_URL ?= https://$(GITHUB_REPOSITORY_OWNER).github.io/$(GITHUB_REPOSITORY_NAME)
 
 .DEFAULT_GOAL := upgrade
@@ -23,9 +25,9 @@ diff: custom.yaml
 
 .PHONY: dist
 dist:
-	helm package . --destination dist
-	curl --fail --output-dir dist --remote-name --silent $(REPO_URL)/index.yaml || true
-	helm repo index dist --merge dist/index.yaml --url $(REPO_URL)
+	helm package . --destination dist $(if $(VERSION),--version $(VERSION))
+	curl --fail --output dist/published-index.yaml --silent $(REPO_URL)/index.yaml || true
+	helm repo index dist --merge dist/published-index.yaml --url $(REPO_URL)
 
 .PHONY: template
 template: custom.yaml

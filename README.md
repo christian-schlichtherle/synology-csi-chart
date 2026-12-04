@@ -231,6 +231,18 @@ After fixing that the test passes as expected.
 
     $ make down
 
+### Releasing the Chart
+
+Tag a commit with a semantic version prefixed by `v` and push the tag:
+
+    $ git tag v0.11.5
+    $ git push origin v0.11.5
+
+The [release workflow](.github/workflows/release.yaml) packages the chart with the version taken from the tag (without
+the `v`) and publishes it to the Helm repository on GitHub Pages.
+The version in `Chart.yaml` stays at `0.0.0-SNAPSHOT`, so there is no need to commit version changes for a release.
+The workflow refuses to publish a version which has been published before.
+
 ---
 
 **SUCCESS - enjoy!**

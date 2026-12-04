@@ -1,25 +1,81 @@
-# See https://help.github.com/en/actions/reference/workflow-syntax-for-github-actions
-# and https://github.com/peaceiris/actions-gh-pages#%EF%B8%8F-static-site-generators-with-nodejs :
 ---
+# Publishes the chart to the Helm repository served from the gh-pages branch at
+# https://christian-schlichtherle.github.io/synology-csi-chart.
+# Triggered by pushing a semver tag (e.g. `git tag v0.11.5 && git push origin v0.11.5`),
+# or manually via the Actions tab. The published version comes from the tag (or
+# the dispatch input), so Chart.yaml keeps its -SNAPSHOT version and never needs
+# a release commit.
+#
+# Adapted from bsure-analytics/prefect-chart's workflow, which pushes to an OCI
+# registry instead.
+name: Release
+on:
+  push:
+    tags: [ 'v*.*.*' ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Chart version to publish (without the leading "v")
+        required: true
+permissions:
+  contents: write # push the package and index to the gh-pages branch
+concurrency:
+  # Two releases racing would each merge into the same old index.yaml and the
+  # later push would drop the earlier version from it.
+  group: release
+  cancel-in-progress: false
 jobs:
-  release:
+  publish:
+    runs-on: ubuntu-latest
     env:
       GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
       GITHUB_REPOSITORY_NAME: ${{ github.event.repository.name }}
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4 # https://github.com/actions/checkout
-      - uses: azure/setup-helm@v4 # https://github.com/azure/setup-helm
-      - name: Package and index Helm chart
-        run: make dist
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+      - name: Determine version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            version="$INPUT_VERSION"
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$version' is not a SemVer 2 version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Lint
+        run: helm lint .
+      - name: Package and index
+        run: make dist VERSION="${{ steps.version.outputs.version }}"
+      # Nothing is published until the artifact on disk has been re-read and
+      # matches the tag, and the version is new to the repository index: helm
+      # repo index --merge would silently keep the old entry's digest while the
+      # new tarball overwrote the old one on gh-pages.
+      - name: Verify the package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for package in dist/*.tgz; do
+            packaged="$(helm show chart "$package" | awk '/^version:/ {print $2}')"
+            if [ "$packaged" != "$VERSION" ]; then
+              echo "::error::$package is version $packaged, expected $VERSION"
+              exit 1
+            fi
+            echo "OK: $package -> $packaged"
+          done
+          if [ -f dist/published-index.yaml ] &&
+              yq -e ".entries[][] | select(.version == \"$VERSION\")" dist/published-index.yaml >/dev/null; then
+            echo "::error::Version $VERSION has already been published"
+            exit 1
+          fi
+          rm -f dist/published-index.yaml
       - uses: peaceiris/actions-gh-pages@v4 # https://github.com/peaceiris/actions-gh-pages
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           keep_files: true
           publish_dir: dist
-on:
-  push:
-    # Publish semver tags as releases:
-    tags: [ 'v*.*.*' ]

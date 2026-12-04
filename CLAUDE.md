@@ -15,7 +15,7 @@ make down           # helm uninstall
 make template       # render templates locally (dry-run)
 make diff           # diff against deployed release (requires helm-diff plugin)
 make test           # run helm test (creates PVCs + fio pods for storage classes with test: true)
-make dist           # package chart + build repo index for GitHub Pages release
+make dist           # package chart + build repo index for GitHub Pages release (VERSION=x.y.z overrides Chart.yaml)
 ```
 
 All make targets use `NAMESPACE=synology-csi` and `RELEASE=$(NAMESPACE)` by default. Override with `NAMESPACE=foo make up`. The `diff`, `template` and `upgrade` targets merge local overrides via `--values .values.yaml`, so that file must exist (it is neither gitignored nor auto-created — `make` fails with `open .values.yaml: no such file or directory` otherwise). They also depend on the `custom.yaml` target, which just touches an empty `custom.yaml`; that file is listed in both `.gitignore` and `.helmignore` but is not passed to helm.
@@ -45,11 +45,11 @@ All sidecar images (attacher, provisioner, resizer, snapshotter, nodeDriverRegis
 
 ## Release Process
 
-Pushing a semver tag (`v*.*.*`) triggers `.github/workflows/release.yaml`, which packages the chart and publishes to GitHub Pages via `gh-pages` branch.
+Tagging a commit with a semver tag is the whole release: `git tag v0.11.5 && git push origin v0.11.5`. The tag triggers `.github/workflows/release.yaml`, which takes the chart version from the tag (minus the `v`), lints, runs `make dist VERSION=<version>` (`helm package --version` plus merging into the published `index.yaml`), verifies the packaged version matches and is not already published, then pushes `dist/` to the `gh-pages` branch. It can also be run manually from the Actions tab with a `version` input. No release or "update version for development" commits are needed.
 
 ## Key Conventions
 
-- Chart version in `Chart.yaml` uses `-SNAPSHOT` suffix during development
+- Chart version in `Chart.yaml` stays at `0.0.0-SNAPSHOT` — the released version comes from the git tag; only `appVersion` is edited (when bumping the driver)
 - Templates use `{{- with $.Values }}` at the top level, then scope into sub-sections
 - The common labels (not the selector labels) include `helm.sh/template`, derived from the template path, for identifying resources by source template — e.g. `helm.sh/template=controller_statefulset.yaml`
 - All workloads run with `hostNetwork: true` and privileged security contexts (CSI driver requirement)
