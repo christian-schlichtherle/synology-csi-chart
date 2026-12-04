@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Chart version to publish (without the leading "v")
+        description: Chart version to publish, e.g. 0.11.5 (a leading "v" is ignored)
         required: true
 permissions:
   contents: write # push the package and index to the gh-pages branch
@@ -36,13 +36,12 @@ jobs:
       - name: Determine version
         id: version
         env:
-          INPUT_VERSION: ${{ inputs.version }}
+          # The tag name on a push (inputs.version is empty then), the input on
+          # a manual run. Passed via env rather than inlined into the script, so
+          # a crafted tag name cannot inject shell code.
+          VERSION: ${{ inputs.version || github.ref_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            version="$INPUT_VERSION"
-          else
-            version="${GITHUB_REF_NAME#v}"
-          fi
+          version="${VERSION#v}" # strip the leading v
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::'$version' is not a SemVer 2 version"
             exit 1
