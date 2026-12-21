@@ -35,6 +35,15 @@ Once Helm has been set up correctly, add the repo as follows:
 If you had already added this repo earlier, run `helm repo update` to retrieve the latest versions of the packages.
 You can then run `helm search repo synology-csi-chart` to see the charts.
 
+> [!WARNING]
+> Synology has not yet published the driver images for v1.4.0 and v1.4.1 on Docker Hub - see
+> [synology-csi#149](https://github.com/SynologyOpenSource/synology-csi/issues/149).
+> Since chart version 0.11.4 the default plugin image is `synology/synology-csi:v1.4.0` or later, so the driver pods fail
+> with `ImagePullBackOff` unless you override the image.
+> Until the images are available, either pin the last published driver version with `--set images.plugin.tag=v1.3.1`
+> (without the fixes and features of v1.4.x), or build the image from the upstream git tag yourself and point
+> `images.plugin.image` and `images.plugin.tag` to it.
+
 To install the chart:
 
     helm install <release-name> synology-csi-chart/synology-csi
