@@ -141,12 +141,12 @@ clientInfoSecret:
       https: true
       password: changeme
       port: 5001
-      username: changeme
       tlsCACert: |
         -----BEGIN CERTIFICATE-----
         ...
         -----END CERTIFICATE-----
       tlsServerName: synology # the host name in the certificate's CN or SAN field
+      username: changeme
 ```
 
 ### Choosing the File System for iSCSI Volumes
