@@ -3,7 +3,14 @@
 clientInfoSecret:
   # How to connect to the Synology Diskstation?
   clients:
-    - host: 192.168.1.1    # the IP address of the Diskstation
+    - ## Optional (driver v1.4.1+): the addresses for iSCSI and NVMe/TCP connections if these should
+      ## not go to `host`, e.g. if `host` is a management port. IPv4 addresses or host names without a
+      ## port. With several addresses, iSCSI logs in to all of them if multipathd runs on the node and
+      ## to the first one otherwise; NVMe/TCP always uses the first one. SMB and NFS are not affected.
+      #dataHosts:
+      #  - 192.168.10.1
+      #  - 192.168.11.1
+      host: 192.168.1.1    # the IP address of the Diskstation
       https: false         # whether the port expects HTTPS or not
       password: <password> # the password of the CSI user
       port: 5000           # the port for connecting to the Diskstation Manager application

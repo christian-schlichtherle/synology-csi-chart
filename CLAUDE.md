@@ -32,7 +32,7 @@ Each component has its own directory under `templates/` holding its workload plu
 
 ### Resources
 
-- **secret.yaml**: Creates `client-info` and `smb-user` secrets only on install when `create: true`. The client-info secret holds DSM connection credentials — the `clients` entries are passed through verbatim, so driver options such as `tlsCACert`, `tlsServerName` and `insecureSkipVerify` (v1.3.1+) need no template changes.
+- **secret.yaml**: Creates `client-info` and `smb-user` secrets only on install when `create: true`. The client-info secret holds DSM connection credentials — the `clients` entries are passed through verbatim, so driver options such as `tlsCACert`, `tlsServerName` and `insecureSkipVerify` (v1.3.1+) or `dataHosts` (v1.4.1+) need no template changes.
 - **storageclass.yaml**: Iterates over `storageClasses` map in values. Automatically wires SMB secret refs when `protocol: smb`.
 - **volumesnapshotclass.yaml**: Iterates over `volumeSnapshotClasses` map. Also guarded by VolumeSnapshotClass CRD presence.
 - **csidriver.yaml**: Registers the `csi.san.synology.com` CSIDriver. Controlled by `installCSIDriver` flag.

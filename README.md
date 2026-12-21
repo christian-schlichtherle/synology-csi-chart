@@ -77,6 +77,34 @@ It's a good practice to create a dedicated user for accessing the Diskstation Ma
 Your user needs to be a member of the `administrators` group and have permission to access the `DSM` application.
 You can safely reject all other permissions.
 
+### Separating Data Traffic from DSM Management
+
+Since driver version v1.4.1 each entry of `clientInfoSecret.clients` accepts an optional `dataHosts` list: the
+addresses which iSCSI and NVMe/TCP connect to, if these should not go to `host` - for example on models like the
+PAS7700 where `host` has to be a management port which only serves DSM.
+`host`, and the `dsm` parameter of the storage classes, stay the management address.
+SMB and NFS are not affected.
+
+```yaml
+clientInfoSecret:
+  clients:
+    - dataHosts:        # IPv4 addresses or host names, without a port
+        - 192.168.10.1
+        - 192.168.11.1
+      host: 192.168.1.1 # the management address
+      https: true
+      password: changeme
+      port: 5001
+      username: changeme
+```
+
+- iSCSI logs in to every address if `multipathd` is running on the node, leaving out those which cannot be reached,
+  and only to the first one otherwise. NVMe/TCP always uses the first one.
+- On dual controller models the driver no longer looks up the other controller by itself once `dataHosts` is set.
+  List the data addresses of both controllers to keep a path to each.
+- A volume which is already attached to a node keeps its connection and only uses the new addresses the next time it
+  gets attached to that node.
+
 ### Verifying the TLS Certificate of the Diskstation
 
 > [!IMPORTANT]
